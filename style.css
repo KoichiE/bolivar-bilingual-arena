@@ -161,6 +161,57 @@ button {
   color: var(--text-secondary);
 }
 
+.topbar__controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sound-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(34, 211, 238, 0.38);
+  color: var(--neon-cyan);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition: background-color var(--transition), color var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+
+.sound-btn:hover {
+  background: rgba(34, 211, 238, 0.14);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.2);
+}
+
+.sound-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.sound-btn.is-on .sound-icon--off {
+  display: none;
+}
+
+.sound-btn.is-muted {
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.sound-btn.is-muted:hover {
+  color: var(--text-secondary);
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow: none;
+}
+
+.sound-btn.is-muted .sound-icon--on {
+  display: none;
+}
+
 .lang-switch {
   display: inline-flex;
   align-items: center;
@@ -967,6 +1018,14 @@ button {
 }
 
 @media (max-width: 640px) {
+  .sound-btn__label {
+    display: none;
+  }
+
+  .sound-btn {
+    padding: 7px 10px;
+  }
+
   .arena-shell {
     padding: 20px 14px 40px;
   }

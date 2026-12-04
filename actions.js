@@ -1,9 +1,10 @@
-wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
+(() => {
   "use strict";
 
   const QUESTION_DURATION_MS = 15000;
   const TIMER_TICK_MS = 80;
   const TOTAL_QUESTIONS = 12;
+  const SOUND_STORAGE_KEY = "bolivarArenaSoundEnabled";
 
   const UI_STRINGS = {
     es: {
@@ -59,7 +60,11 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
       resultSubScholar:
         "Muy sólido desempeño bilingüe. Afina los matices de velocidad para alcanzar la cima.",
       resultSubChallenger:
-        "Buen punto de partida. Repasa las explicaciones y vuelve a la Arena para superar tu marca."
+        "Buen punto de partida. Repasa las explicaciones y vuelve a la Arena para superar tu marca.",
+      soundOnLabel: "Sonido",
+      soundOffLabel: "Silencio",
+      soundMuteAria: "Silenciar efectos de sonido",
+      soundUnmuteAria: "Activar efectos de sonido"
     },
     en: {
       brandTag: "High School Challenge",
@@ -114,7 +119,11 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
       resultSubScholar:
         "Strong bilingual command. Keep sharpening your reaction speed to claim the top rank.",
       resultSubChallenger:
-        "Solid effort. Review the explanations and jump back into the Arena to beat your record."
+        "Solid effort. Review the explanations and jump back into the Arena to beat your record.",
+      soundOnLabel: "Sound",
+      soundOffLabel: "Muted",
+      soundMuteAria: "Mute sound effects",
+      soundUnmuteAria: "Unmute sound effects"
     }
   };
 
@@ -465,6 +474,8 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
 
   const gameState = {
     uiLang: "es",
+    soundEnabled: true,
+    audioCtx: null,
     mode: "en-to-es",
     deck: [],
     currentIndex: 0,
@@ -487,6 +498,8 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
     gameScreen: document.getElementById("game-screen"),
     resultScreen: document.getElementById("result-screen"),
     langButtons: Array.from(document.querySelectorAll(".lang-btn")),
+    soundToggleBtn: document.getElementById("sound-toggle-btn"),
+    soundToggleLabel: document.getElementById("sound-toggle-label"),
     modeCards: Array.from(document.querySelectorAll(".mode-card")),
     startBtn: document.getElementById("start-btn"),
     questionCounter: document.getElementById("question-counter"),
@@ -523,6 +536,200 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
     restartBtn: document.getElementById("restart-btn"),
     changeModeBtn: document.getElementById("change-mode-btn")
   };
+
+  function getAudioContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      return null;
+    }
+    if (!gameState.audioCtx) {
+      gameState.audioCtx = new AudioCtx();
+    }
+    if (gameState.audioCtx.state === "suspended") {
+      gameState.audioCtx.resume().catch(() => {});
+    }
+    return gameState.audioCtx;
+  }
+
+  function scheduleTone(ctx, {
+    frequency,
+    endFrequency = null,
+    startTime,
+    duration,
+    type = "sine",
+    volume = 0.14,
+    filterCutoff = null
+  }) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, startTime);
+    if (endFrequency !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), startTime + duration);
+    }
+
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(volume, startTime + Math.min(0.015, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    if (filterCutoff !== null) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(filterCutoff, startTime);
+      osc.connect(filter);
+      filter.connect(gain);
+    } else {
+      osc.connect(gain);
+    }
+
+    gain.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
+  function playSoundEffect(effect) {
+    if (!gameState.soundEnabled) {
+      return;
+    }
+    const ctx = getAudioContext();
+    if (!ctx) {
+      return;
+    }
+
+    const now = ctx.currentTime;
+
+    if (effect === "correct") {
+      const notes = gameState.streak >= 3 ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+      notes.forEach((freq, idx) => {
+        scheduleTone(ctx, {
+          frequency: freq,
+          startTime: now + idx * 0.065,
+          duration: 0.16,
+          type: "triangle",
+          volume: 0.14
+        });
+      });
+      return;
+    }
+
+    if (effect === "wrong") {
+      scheduleTone(ctx, {
+        frequency: 210,
+        endFrequency: 155,
+        startTime: now,
+        duration: 0.15,
+        type: "sawtooth",
+        volume: 0.11,
+        filterCutoff: 650
+      });
+      scheduleTone(ctx, {
+        frequency: 165,
+        endFrequency: 120,
+        startTime: now + 0.11,
+        duration: 0.2,
+        type: "sawtooth",
+        volume: 0.1,
+        filterCutoff: 580
+      });
+      return;
+    }
+
+    if (effect === "timeout") {
+      [440, 349.23, 293.66].forEach((freq, idx) => {
+        scheduleTone(ctx, {
+          frequency: freq,
+          startTime: now + idx * 0.12,
+          duration: 0.11,
+          type: "square",
+          volume: 0.075,
+          filterCutoff: 1100
+        });
+      });
+      return;
+    }
+
+    if (effect === "victory") {
+      const fanfare = [
+        { freq: 523.25, delay: 0, dur: 0.16 },
+        { freq: 659.25, delay: 0.1, dur: 0.16 },
+        { freq: 783.99, delay: 0.2, dur: 0.16 },
+        { freq: 1046.5, delay: 0.31, dur: 0.42 }
+      ];
+      fanfare.forEach(({ freq, delay, dur }) => {
+        scheduleTone(ctx, {
+          frequency: freq,
+          startTime: now + delay,
+          duration: dur,
+          type: "triangle",
+          volume: 0.16
+        });
+      });
+      scheduleTone(ctx, {
+        frequency: 523.25,
+        startTime: now + 0.31,
+        duration: 0.42,
+        type: "sine",
+        volume: 0.1
+      });
+      return;
+    }
+
+    if (effect === "toggle") {
+      scheduleTone(ctx, {
+        frequency: 783.99,
+        startTime: now,
+        duration: 0.07,
+        type: "sine",
+        volume: 0.09
+      });
+    }
+  }
+
+  function loadSoundPreference() {
+    try {
+      const saved = localStorage.getItem(SOUND_STORAGE_KEY);
+      if (saved !== null) {
+        gameState.soundEnabled = saved === "true";
+      }
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }
+
+  function saveSoundPreference() {
+    try {
+      localStorage.setItem(SOUND_STORAGE_KEY, String(gameState.soundEnabled));
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }
+
+  function updateSoundButtonUI() {
+    if (!dom.soundToggleBtn) {
+      return;
+    }
+    const isOn = gameState.soundEnabled;
+    dom.soundToggleBtn.classList.toggle("is-on", isOn);
+    dom.soundToggleBtn.classList.toggle("is-muted", !isOn);
+    dom.soundToggleBtn.setAttribute("aria-pressed", String(isOn));
+
+    const ariaText = isOn ? t("soundMuteAria") : t("soundUnmuteAria");
+    dom.soundToggleBtn.setAttribute("aria-label", ariaText);
+    dom.soundToggleBtn.setAttribute("title", ariaText);
+
+    if (dom.soundToggleLabel) {
+      dom.soundToggleLabel.textContent = isOn ? t("soundOnLabel") : t("soundOffLabel");
+    }
+  }
+
+  function toggleSound() {
+    gameState.soundEnabled = !gameState.soundEnabled;
+    saveSoundPreference();
+    updateSoundButtonUI();
+    if (gameState.soundEnabled) {
+      playSoundEffect("toggle");
+    }
+  }
 
   function shuffleArray(items) {
     const copy = [...items];
@@ -575,6 +782,8 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
     if (!dom.resultScreen.hidden) {
       renderResultRankAndSubtitle();
     }
+
+    updateSoundButtonUI();
   }
 
   function selectMode(mode) {
@@ -742,6 +951,14 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
     gameState.lastOutcome = { isCorrect, isTimeout, earnedPoints, item };
     renderFeedbackContent(gameState.lastOutcome);
     dom.feedbackPanel.hidden = false;
+
+    if (isCorrect) {
+      playSoundEffect("correct");
+    } else if (isTimeout) {
+      playSoundEffect("timeout");
+    } else {
+      playSoundEffect("wrong");
+    }
   }
 
   function renderResultRankAndSubtitle() {
@@ -773,6 +990,10 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
 
     renderResultRankAndSubtitle();
     setActiveView(dom.resultScreen);
+
+    if (accuracy >= 60) {
+      playSoundEffect("victory");
+    }
   }
 
   function advanceRound() {
@@ -789,6 +1010,9 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
 
   function startGame() {
     stopTimer();
+    if (gameState.soundEnabled) {
+      getAudioContext();
+    }
     gameState.deck = shuffleArray(QUESTION_BANK).slice(0, TOTAL_QUESTIONS);
     gameState.currentIndex = 0;
     gameState.score = 0;
@@ -830,6 +1054,10 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
       btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
     });
 
+    if (dom.soundToggleBtn) {
+      dom.soundToggleBtn.addEventListener("click", toggleSound);
+    }
+
     dom.feedbackLangBtn.addEventListener("click", () => {
       const nextLang = gameState.uiLang === "es" ? "en" : "es";
       applyLanguage(nextLang);
@@ -851,6 +1079,7 @@ wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww(() => {
   }
 
   function init() {
+    loadSoundPreference();
     bindEvents();
     applyLanguage("es");
     selectMode("en-to-es");
