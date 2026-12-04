@@ -5,11 +5,18 @@
   const TIMER_TICK_MS = 80;
   const TOTAL_QUESTIONS = 12;
   const SOUND_STORAGE_KEY = "bolivarArenaSoundEnabled";
+  const LANG_STORAGE_KEY = "bolivarArenaUiLang";
 
   const UI_STRINGS = {
     es: {
+      pageTitle: "Bolívar Bilingual Arena | Agilidad Bilingüe",
+      metaDesc:
+        "Bolívar Bilingual Arena — Juego rápido de agilidad bilingüe Inglés ↔ Español para estudiantes de High School.",
       brandTag: "Desafío High School",
       uiLangLabel: "Idioma",
+      langSwitchAria: "Selector de idioma de la interfaz",
+      rulesAria: "Reglas del juego",
+      optionsAria: "Opciones de respuesta",
       heroBadge: "Edición High School • 12 Desafíos",
       heroSubtitle:
         "Entrena tu agilidad bilingüe con expresiones idiomáticas y vocabulario académico avanzado bajo presión de reloj.",
@@ -19,7 +26,9 @@
       modeEsEnTitle: "Español a Inglés",
       modeEsEnDesc: "Lee el concepto en español y encuentra el término exacto en inglés.",
       ruleQuestions: "6 Idioms + 6 Académicas",
+      ruleTimerVal: "15 seg",
       ruleTimer: "Por pregunta",
+      timerUnit: " seg",
       ruleStreak: "Bono por racha",
       startBtn: "Iniciar Arena",
       progressLabel: "Progreso",
@@ -67,8 +76,14 @@
       soundUnmuteAria: "Activar efectos de sonido"
     },
     en: {
+      pageTitle: "Bolívar Bilingual Arena | Bilingual Agility",
+      metaDesc:
+        "Bolívar Bilingual Arena — Fast-paced English ↔ Spanish bilingual agility game for High School students.",
       brandTag: "High School Challenge",
       uiLangLabel: "Lang",
+      langSwitchAria: "Interface language selector",
+      rulesAria: "Game rules",
+      optionsAria: "Answer options",
       heroBadge: "High School Edition • 12 Challenges",
       heroSubtitle:
         "Sharpen your bilingual agility with idiomatic expressions and advanced academic vocabulary against the clock.",
@@ -78,7 +93,9 @@
       modeEsEnTitle: "Spanish to English",
       modeEsEnDesc: "Read the Spanish concept and find the exact English term.",
       ruleQuestions: "6 Idioms + 6 Academic",
+      ruleTimerVal: "15s",
       ruleTimer: "Per question",
+      timerUnit: "s",
       ruleStreak: "Streak bonus",
       startBtn: "Start Arena",
       progressLabel: "Progress",
@@ -487,6 +504,8 @@
     categoryCorrect: { idiom: 0, academic: 0 },
     roundLocked: false,
     questionStartTime: 0,
+    lastRemainingMs: QUESTION_DURATION_MS,
+    lastAvgTime: "0.0",
     timerId: null,
     currentOptions: [],
     currentCorrectIndex: 0,
@@ -752,9 +771,39 @@
     });
   }
 
+  function loadLanguagePreference() {
+    try {
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === "es" || saved === "en") {
+        return saved;
+      }
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+    return "es";
+  }
+
+  function saveLanguagePreference(lang) {
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }
+
   function applyLanguage(lang) {
+    if (!UI_STRINGS[lang]) {
+      return;
+    }
     gameState.uiLang = lang;
+    saveLanguagePreference(lang);
     document.documentElement.lang = lang;
+    document.title = t("pageTitle");
+
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute("content", t("metaDesc"));
+    }
 
     dom.langButtons.forEach((btn) => {
       const active = btn.dataset.lang === lang;
@@ -769,10 +818,18 @@
       }
     });
 
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-aria");
+      if (UI_STRINGS[lang][key]) {
+        el.setAttribute("aria-label", UI_STRINGS[lang][key]);
+      }
+    });
+
     if (!dom.gameScreen.hidden && gameState.deck.length > 0) {
       const currentItem = gameState.deck[gameState.currentIndex];
       dom.categoryBadge.textContent =
         currentItem.category === "idiom" ? t("catIdiom") : t("catAcademic");
+      updateTimerDisplay(gameState.lastRemainingMs);
 
       if (gameState.roundLocked && gameState.lastOutcome) {
         renderFeedbackContent(gameState.lastOutcome);
@@ -780,6 +837,7 @@
     }
 
     if (!dom.resultScreen.hidden) {
+      dom.finalAvgTime.textContent = `${gameState.lastAvgTime}${t("timerUnit")}`;
       renderResultRankAndSubtitle();
     }
 
@@ -803,10 +861,11 @@
   }
 
   function updateTimerDisplay(remainingMs) {
+    gameState.lastRemainingMs = remainingMs;
     const secondsLeft = Math.ceil(remainingMs / 1000);
     const pct = (remainingMs / QUESTION_DURATION_MS) * 100;
 
-    dom.timerValue.textContent = `${secondsLeft}s`;
+    dom.timerValue.textContent = `${secondsLeft}${t("timerUnit")}`;
     dom.timerBarFill.style.width = `${pct}%`;
 
     dom.timerBox.classList.toggle("is-warning", remainingMs <= 5000 && remainingMs > 3000);
@@ -979,12 +1038,13 @@
     stopTimer();
     const accuracy = Math.round((gameState.correctCount / TOTAL_QUESTIONS) * 100);
     const avgTime = (gameState.totalTimeSpent / TOTAL_QUESTIONS).toFixed(1);
+    gameState.lastAvgTime = avgTime;
 
     dom.finalCorrect.textContent = `${gameState.correctCount} / ${TOTAL_QUESTIONS}`;
     dom.finalAccuracy.textContent = `${accuracy}%`;
     dom.finalScore.textContent = String(gameState.score);
     dom.finalBestStreak.textContent = String(gameState.bestStreak);
-    dom.finalAvgTime.textContent = `${avgTime}s`;
+    dom.finalAvgTime.textContent = `${avgTime}${t("timerUnit")}`;
     dom.breakdownIdioms.textContent = `${gameState.categoryCorrect.idiom} / 6`;
     dom.breakdownAcademic.textContent = `${gameState.categoryCorrect.academic} / 6`;
 
@@ -1080,8 +1140,9 @@
 
   function init() {
     loadSoundPreference();
+    const initialLang = loadLanguagePreference();
     bindEvents();
-    applyLanguage("es");
+    applyLanguage(initialLang);
     selectMode("en-to-es");
     setActiveView(dom.startScreen);
   }

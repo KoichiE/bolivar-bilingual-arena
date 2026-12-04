@@ -47,10 +47,10 @@
           <span id="sound-toggle-label" class="sound-btn__label">Sonido</span>
         </button>
 
-        <div class="lang-switch" role="group" aria-label="Idioma de interfaz / Interface language">
-          <span class="lang-switch__label" data-i18n="uiLangLabel">UI</span>
-          <button type="button" class="lang-btn is-active" data-lang="es" aria-pressed="true">ES</button>
-          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        <div class="lang-switch" role="group" aria-label="Selector de idioma de la interfaz" data-i18n-aria="langSwitchAria">
+          <span class="lang-switch__label" data-i18n="uiLangLabel">Idioma</span>
+          <button type="button" class="lang-btn is-active" data-lang="es" aria-pressed="true" title="Español">ES</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false" title="English">EN</button>
         </div>
       </div>
     </div>
@@ -93,13 +93,13 @@
           </div>
         </div>
 
-        <div class="rules-strip" aria-label="Reglas del juego">
+        <div class="rules-strip" aria-label="Reglas del juego" data-i18n-aria="rulesAria">
           <div class="rule-chip">
             <span class="rule-chip__value">12</span>
             <span class="rule-chip__label" data-i18n="ruleQuestions">6 Idioms + 6 Académicas</span>
           </div>
           <div class="rule-chip">
-            <span class="rule-chip__value">15s</span>
+            <span class="rule-chip__value" data-i18n="ruleTimerVal">15 seg</span>
             <span class="rule-chip__label" data-i18n="ruleTimer">Por pregunta</span>
           </div>
           <div class="rule-chip">
@@ -164,7 +164,7 @@
         <h2 id="question-term" class="question-term">—</h2>
         <p id="question-context" class="question-context"></p>
 
-        <div id="options-grid" class="options-grid" role="group" aria-label="Opciones de respuesta"></div>
+        <div id="options-grid" class="options-grid" role="group" aria-label="Opciones de respuesta" data-i18n-aria="optionsAria"></div>
 
         <p class="keyboard-hint" data-i18n="keyboardHint">Atajo: teclas 1–4 para responder • Enter para continuar</p>
       </article>
