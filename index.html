@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bolívar Bilingual Arena — Juego rápido de agilidad bilingüe Inglés ↔ Español para estudiantes de High School.">
+  <title>Bolívar Bilingual Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="actions.js" defer></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="ambient-glow ambient-glow--cyan"></div>
+    <div class="ambient-glow ambient-glow--indigo"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"></path>
+          </svg>
+        </span>
+        <div class="brand__text">
+          <span class="brand__name">Bolívar Bilingual Arena</span>
+          <span class="brand__tag" data-i18n="brandTag">High School Challenge</span>
+        </div>
+      </div>
+
+      <div class="lang-switch" role="group" aria-label="Idioma de interfaz / Interface language">
+        <span class="lang-switch__label" data-i18n="uiLangLabel">UI</span>
+        <button type="button" class="lang-btn is-active" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="arena-shell">
+    <!-- START SCREEN -->
+    <section id="start-screen" class="view is-active" aria-labelledby="hero-title">
+      <div class="card card--hero">
+        <div class="hero-pill">
+          <span class="hero-pill__dot" aria-hidden="true"></span>
+          <span data-i18n="heroBadge">Edición High School • 12 Desafíos</span>
+        </div>
+
+        <h1 id="hero-title" class="hero-title">Bolívar Bilingual Arena</h1>
+        <p class="hero-subtitle" data-i18n="heroSubtitle">
+          Entrena tu agilidad bilingüe con expresiones idiomáticas y vocabulario académico avanzado bajo presión de reloj.
+        </p>
+
+        <div class="mode-section">
+          <p class="section-label" id="mode-group-label" data-i18n="chooseMode">Selecciona tu modo de juego</p>
+          <div class="mode-grid" role="radiogroup" aria-labelledby="mode-group-label">
+            <button type="button" class="mode-card is-selected" data-mode="en-to-es" role="radio" aria-checked="true">
+              <div class="mode-card__top">
+                <span class="mode-badge">EN → ES</span>
+                <span class="mode-check" aria-hidden="true">✓</span>
+              </div>
+              <strong class="mode-card__title" data-i18n="modeEnEsTitle">Inglés a Español</strong>
+              <span class="mode-card__desc" data-i18n="modeEnEsDesc">Lee el término o idiom en inglés y elige su equivalente en español.</span>
+            </button>
+
+            <button type="button" class="mode-card" data-mode="es-to-en" role="radio" aria-checked="false">
+              <div class="mode-card__top">
+                <span class="mode-badge">ES → EN</span>
+                <span class="mode-check" aria-hidden="true">✓</span>
+              </div>
+              <strong class="mode-card__title" data-i18n="modeEsEnTitle">Español a Inglés</strong>
+              <span class="mode-card__desc" data-i18n="modeEsEnDesc">Lee el concepto en español y encuentra el término exacto en inglés.</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="rules-strip" aria-label="Reglas del juego">
+          <div class="rule-chip">
+            <span class="rule-chip__value">12</span>
+            <span class="rule-chip__label" data-i18n="ruleQuestions">6 Idioms + 6 Académicas</span>
+          </div>
+          <div class="rule-chip">
+            <span class="rule-chip__value">15s</span>
+            <span class="rule-chip__label" data-i18n="ruleTimer">Por pregunta</span>
+          </div>
+          <div class="rule-chip">
+            <span class="rule-chip__value">🔥</span>
+            <span class="rule-chip__label" data-i18n="ruleStreak">Bono por racha</span>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <button type="button" id="start-btn" class="btn btn--primary btn--lg">
+            <span data-i18n="startBtn">Iniciar Arena</span>
+            <span class="btn__arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="game-screen" class="view" hidden aria-live="off">
+      <div class="hud">
+        <div class="hud-card hud-card--progress">
+          <div class="hud-card__header">
+            <span class="hud-label" data-i18n="progressLabel">Progreso</span>
+            <span id="question-counter" class="hud-mono">1 / 12</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progress-fill" class="progress-fill" style="width: 8.33%;"></div>
+          </div>
+        </div>
+
+        <div id="streak-pill" class="hud-card hud-card--streak">
+          <span class="hud-label" data-i18n="streakLabel">Racha</span>
+          <div class="hud-streak-row">
+            <span class="streak-flame" aria-hidden="true">⚡</span>
+            <span id="streak-value" class="hud-mono hud-mono--lg">0</span>
+          </div>
+        </div>
+
+        <div class="hud-card hud-card--score">
+          <span class="hud-label" data-i18n="scoreLabel">Puntaje</span>
+          <span id="score-value" class="hud-mono hud-mono--lg">0</span>
+        </div>
+
+        <div id="timer-box" class="hud-card hud-card--timer">
+          <div class="hud-card__header">
+            <span class="hud-label" data-i18n="timerLabel">Tiempo</span>
+            <span id="timer-value" class="hud-mono">15s</span>
+          </div>
+          <div class="timer-track" aria-hidden="true">
+            <div id="timer-bar-fill" class="timer-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <article id="question-card" class="card card--question">
+        <div class="question-meta">
+          <span id="category-badge" class="badge badge--category">Idiom</span>
+          <span id="direction-badge" class="badge badge--direction">EN → ES</span>
+        </div>
+
+        <p id="prompt-label" class="prompt-label" data-i18n="promptHint">Selecciona el significado equivalente:</p>
+        <h2 id="question-term" class="question-term">—</h2>
+        <p id="question-context" class="question-context"></p>
+
+        <div id="options-grid" class="options-grid" role="group" aria-label="Opciones de respuesta"></div>
+
+        <p class="keyboard-hint" data-i18n="keyboardHint">Atajo: teclas 1–4 para responder • Enter para continuar</p>
+      </article>
+
+      <section id="feedback-panel" class="card card--feedback" hidden aria-live="polite">
+        <div class="feedback-header">
+          <div class="feedback-status">
+            <span id="feedback-icon" class="feedback-icon" aria-hidden="true">✓</span>
+            <div>
+              <strong id="feedback-title" class="feedback-title">¡Correcto!</strong>
+              <span id="feedback-points" class="feedback-points">+150 pts</span>
+            </div>
+          </div>
+
+          <div class="feedback-header-actions">
+            <button type="button" id="feedback-lang-btn" class="btn-inline-lang">
+              <span data-i18n="switchExplainLang">Ver explicación en EN</span>
+            </button>
+            <button type="button" id="next-btn" class="btn btn--primary">
+              <span id="next-btn-label" data-i18n="nextBtn">Siguiente pregunta</span>
+              <span class="btn__arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="feedback-explanation" class="feedback-explanation"></p>
+        <p id="feedback-example" class="feedback-example"></p>
+      </section>
+    </section>
+
+    <!-- RESULT SCREEN -->
+    <section id="result-screen" class="view" hidden aria-labelledby="result-title">
+      <div class="card card--result">
+        <div class="result-header">
+          <span id="result-rank-badge" class="badge badge--rank">Honor Scholar</span>
+          <h2 id="result-title" class="result-title" data-i18n="resultTitle">¡Desafío completado!</h2>
+          <p id="result-subtitle" class="result-subtitle"></p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card metric-card--highlight">
+            <span class="metric-card__label" data-i18n="metricCorrect">Aciertos</span>
+            <strong id="final-correct" class="metric-card__value">0 / 12</strong>
+            <span id="final-accuracy" class="metric-card__sub">0%</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-card__label" data-i18n="metricScore">Puntaje Arena</span>
+            <strong id="final-score" class="metric-card__value">0</strong>
+            <span class="metric-card__sub" data-i18n="metricScoreSub">Incluye tiempo y racha</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-card__label" data-i18n="metricBestStreak">Mejor Racha</span>
+            <strong id="final-best-streak" class="metric-card__value">0</strong>
+            <span class="metric-card__sub" data-i18n="metricStreakSub">Respuestas seguidas</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-card__label" data-i18n="metricAvgTime">Tiempo Promedio</span>
+            <strong id="final-avg-time" class="metric-card__value">0.0s</strong>
+            <span class="metric-card__sub" data-i18n="metricAvgSub">Por pregunta</span>
+          </div>
+        </div>
+
+        <div class="breakdown-panel">
+          <p class="section-label" data-i18n="breakdownTitle">Desempeño por categoría</p>
+          <div class="breakdown-grid">
+            <div class="breakdown-item">
+              <span class="breakdown-item__name" data-i18n="catIdiomPlural">Expresiones Idiomáticas (Idioms)</span>
+              <strong id="breakdown-idioms" class="breakdown-item__val">0 / 6</strong>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-item__name" data-i18n="catAcademicPlural">Vocabulario Académico</span>
+              <strong id="breakdown-academic" class="breakdown-item__val">0 / 6</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" id="restart-btn" class="btn btn--primary btn--lg">
+            <span data-i18n="playAgainBtn">Jugar de nuevo</span>
+          </button>
+          <button type="button" id="change-mode-btn" class="btn btn--ghost btn--lg">
+            <span data-i18n="changeModeBtn">Cambiar modo</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
